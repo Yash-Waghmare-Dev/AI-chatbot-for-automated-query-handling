@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin FAQ Dashboard</title>
+
+<style>
+
+*{
+    box-sizing:border-box;
+    font-family:Segoe UI, Arial;
+}
+
+body{
+    margin:0;
+    background:#eef2f7;
+}
+
+/* TOP BAR */
+
+.topbar{
+    background:#1f2937;
+    color:white;
+    padding:15px 30px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.topbar h2{
+    margin:0;
+}
+
+.user-info{
+    display:flex;
+    gap:20px;
+    align-items:center;
+}
+
+.logout-btn{
+    background:#ef4444;
+    padding:8px 14px;
+    border-radius:6px;
+    color:white;
+    text-decoration:none;
+    font-size:14px;
+}
+
+/* MAIN CONTAINER */
+
+.wrapper{
+    width:1100px;
+    margin:30px auto;
+}
+
+/* CARD */
+
+.card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 3px 12px rgba(0,0,0,0.08);
+    margin-bottom:25px;
+}
+
+/* FORM */
+
+.form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+}
+
+textarea{
+    grid-column:span 2;
+}
+
+input,textarea{
+    width:100%;
+    padding:10px;
+    border:1px solid #d1d5db;
+    border-radius:6px;
+}
+
+textarea{
+    height:80px;
+}
+
+/* BUTTON */
+
+.primary-btn{
+    margin-top:10px;
+    background:#3b82f6;
+    border:none;
+    color:white;
+    padding:10px 18px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+/* TABLE */
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th{
+    text-align:left;
+    padding:12px;
+    background:#f3f4f6;
+}
+
+td{
+    padding:12px;
+    border-bottom:1px solid #eee;
+}
+
+.action-buttons button{
+    border:none;
+    padding:6px 12px;
+    border-radius:6px;
+    cursor:pointer;
+    margin-right:6px;
+}
+
+.edit-btn{
+    background:#10b981;
+    color:white;
+}
+
+.delete-btn{
+    background:#ef4444;
+    color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+    <h2>Admin FAQ Dashboard</h2>
+
+    <div class="user-info">
+        <span>Welcome {{ current_user.username }}</span>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+</div>
+
+
+<div class="wrapper">
+
+    <!-- CREATE FAQ -->
+
+    <div class="card">
+
+        <h3>Create FAQ</h3>
+
+        <div class="form-grid">
+
+            <input type="text" id="question" placeholder="Enter Question">
+
+            <textarea id="answer" placeholder="Enter Answer"></textarea>
+
+        </div>
+
+        <button class="primary-btn" onclick="createFAQ()">Add FAQ</button>
+
+    </div>
+
+
+    <!-- FAQ TABLE -->
+
+    <div class="card">
+
+        <h3>FAQ List</h3>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Question</th>
+                    <th>Answer</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="faqTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<script>
+
+async function loadFAQs(){
+
+    const response = await fetch('/admin/get-faqs')
+    const data = await response.json()
+
+    const table = document.getElementById("faqTable")
+    table.innerHTML=""
+
+    data.faqs.forEach(faq=>{
+
+        table.innerHTML += `
+        <tr>
+            <td>${faq.id}</td>
+            <td>${faq.question}</td>
+            <td>${faq.answer}</td>
+
+            <td class="action-buttons">
+
+                <button class="edit-btn"
+                onclick="editFAQ(${faq.id}, \`${faq.question}\`, \`${faq.answer}\`)">
+                Edit
+                </button>
+
+                <button class="delete-btn"
+                onclick="deleteFAQ(${faq.id})">
+                Delete
+                </button>
+
+            </td>
+        </tr>
+        `
+    })
+}
+
+
+async function createFAQ(){
+
+    const question = document.getElementById("question").value
+    const answer = document.getElementById("answer").value
+
+    if(!question || !answer){
+        alert("Question and Answer required")
+        return
+    }
+
+    const response = await fetch('/admin/create-faq',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+            question:question,
+            answer:answer
+        })
+    })
+
+    const data = await response.json()
+
+    alert(data.message)
+
+    document.getElementById("question").value=""
+    document.getElementById("answer").value=""
+
+    loadFAQs()
+}
+
+
+async function deleteFAQ(id){
+
+    if(!confirm("Delete this FAQ?")) return
+
+    const response = await fetch(`/admin/delete-faq/${id}`,{
+        method:'DELETE'
+    })
+
+    const data = await response.json()
+
+    alert(data.message)
+
+    loadFAQs()
+}
+
+
+function editFAQ(id,question,answer){
+
+    const newQuestion = prompt("Edit Question",question)
+    const newAnswer = prompt("Edit Answer",answer)
+
+    if(!newQuestion || !newAnswer) return
+
+    updateFAQ(id,newQuestion,newAnswer)
+}
+
+
+async function updateFAQ(id,question,answer){
+
+    const response = await fetch(`/admin/update-faq/${id}`,{
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+            question:question,
+            answer:answer
+        })
+    })
+
+    const data = await response.json()
+
+    alert(data.message)
+
+    loadFAQs()
+}
+
+
+window.onload = loadFAQs
+
+</script>
+
+</body>
+</html>

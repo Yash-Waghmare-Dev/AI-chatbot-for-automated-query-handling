@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Customer Chatbot</title>
+
+<style>
+
+*{
+    box-sizing:border-box;
+    font-family:Segoe UI, Arial;
+}
+
+body{
+    margin:0;
+    background:#eef2f7;
+}
+
+/* TOP BAR */
+
+.topbar{
+    background:#111827;
+    color:white;
+    padding:15px 25px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.user-area{
+    display:flex;
+    gap:15px;
+    align-items:center;
+}
+
+.logout{
+    background:#ef4444;
+    padding:8px 14px;
+    border-radius:6px;
+    text-decoration:none;
+    color:white;
+    font-size:14px;
+}
+
+/* MAIN CHAT AREA */
+
+.wrapper{
+    width:900px;
+    margin:30px auto;
+}
+
+.chat-container{
+    background:white;
+    border-radius:12px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.08);
+    display:flex;
+    flex-direction:column;
+    height:500px; 
+}
+
+/* CHAT MESSAGES */
+
+.chat-box{
+    flex:1;
+    padding:20px;
+    overflow-y:auto;
+}
+
+.message{
+    margin-bottom:18px;
+    max-width:70%;
+}
+
+.user{
+    margin-left:auto;
+    text-align:right;
+}
+
+.user .bubble{
+    background:#3b82f6;
+    color:white;
+}
+
+.bot .bubble{
+    background:#f3f4f6;
+}
+
+.bubble{
+    padding:10px 14px;
+    border-radius:10px;
+    display:inline-block;
+    line-height:1.4;
+}
+
+.meta{
+    font-size:11px;
+    margin-top:5px;
+    color:#6b7280;
+}
+
+/* INPUT AREA */
+
+.input-area{
+    display:flex;
+    border-top:1px solid #e5e7eb;
+}
+
+.input-area input{
+    flex:1;
+    border:none;
+    padding:15px;
+    font-size:14px;
+}
+
+.input-area input:focus{
+    outline:none;
+}
+
+.send-btn{
+    background:#10b981;
+    border:none;
+    color:white;
+    padding:0 25px;
+    cursor:pointer;
+    font-size:14px;
+}
+
+.send-btn:hover{
+    background:#059669;
+}
+
+/* SCROLLBAR */
+
+.chat-box::-webkit-scrollbar{
+    width:6px;
+}
+
+.chat-box::-webkit-scrollbar-thumb{
+    background:#ccc;
+    border-radius:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+
+    <h3>AI Support Chatbot</h3>
+
+    <div class="user-area">
+        <span>Welcome {{ current_user.username }}</span>
+        <a href="/logout" class="logout">Logout</a>
+    </div>
+
+</div>
+
+
+<div class="wrapper">
+
+<div class="chat-container">
+
+    <div id="chatBox" class="chat-box"></div>
+
+    <div class="input-area">
+
+        <input id="messageInput"
+               type="text"
+               placeholder="Ask your question..."
+               onkeypress="handleKey(event)">
+
+        <button class="send-btn" onclick="sendMessage()">
+            Send
+        </button>
+
+    </div>
+
+</div>
+
+</div>
+
+
+<script>
+
+const chatBox = document.getElementById("chatBox")
+
+function addUserMessage(text){
+
+    chatBox.innerHTML += `
+    <div class="message user">
+        <div class="bubble">${text}</div>
+    </div>
+    `
+
+    chatBox.scrollTop = chatBox.scrollHeight
+}
+
+
+function addBotMessage(text,source,confidence){
+
+    chatBox.innerHTML += `
+    <div class="message bot">
+
+        <div class="bubble">${text}</div>
+
+        <div class="meta">
+        Source: ${source} | Confidence: ${confidence}
+        </div>
+
+    </div>
+    `
+
+    chatBox.scrollTop = chatBox.scrollHeight
+}
+
+
+
+async function sendMessage(){
+
+    const input = document.getElementById("messageInput")
+    const message = input.value.trim()
+
+    if(!message) return
+
+    addUserMessage(message)
+
+    input.value=""
+
+    const response = await fetch("/customer/send-message",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            message:message
+        })
+
+    })
+
+    const data = await response.json()
+
+    if(data.error){
+        addBotMessage(data.error,"system","0")
+        return
+    }
+
+    addBotMessage(data.answer,data.source,data.confidence)
+}
+
+
+function handleKey(event){
+    if(event.key==="Enter"){
+        sendMessage()
+    }
+}
+
+
+
+async function loadHistory(){
+
+    const response = await fetch("/customer/get-chat-history")
+
+    const data = await response.json()
+
+    if(!data.chats) return
+
+    data.chats.reverse().forEach(chat=>{
+
+        addUserMessage(chat.question)
+
+        addBotMessage(
+            chat.answer,
+            chat.source,
+            "saved"
+        )
+
+    })
+
+}
+
+window.onload = loadHistory
+
+</script>
+
+</body>
+</html>
