@@ -249,6 +249,3 @@ For issues or questions:
 - [ ] Voice input support
 - [ ] Custom branding options
 
----
-
-**Built with ❤️ using Flask, PostgreSQL, and AI**
